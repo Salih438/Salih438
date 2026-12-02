@@ -38,6 +38,12 @@ Tarayıcıda [yerel paneli açın](http://127.0.0.1:8080). İlk açılışta ör
 | Kalibrasyon girilmeden görülen ham değerleri incelemek | `python demo.py --scenario uncalibrated` |
 | Sıcaklık probu okunamazken diğer kanalları izlemek | `python demo.py --scenario probe-offline` |
 
+### Telefonda açık ve koyu görünüm
+
+Panel ilk açılışta telefonun sistem temasını izler. **Açık** veya **Koyu** seçerseniz tercihiniz aynı tarayıcıda ve panel adresinde hatırlanır. **Sistem** seçeneği otomatik geçişi yeniden etkinleştirir. Küçük ekranlarda pH, sıcaklık ve bulanıklık alt alta görünür. Her kart kendi eğrisini ve sensör durumunu gösterir.
+
+![Aynı simülasyon panelinin 390 piksel genişlikte açık ve koyu görünümleri](docs/gorseller/panel-mobil-temalar.png)
+
 ## Kartta ve sahada
 
 Referans uygulama, orijinal Deneyap Kart üzerinde üç sensörü okur ve aynı paneli yerel Wi-Fi ağında sunar. Her iki analog kanalda beş örneğin medyanını alır. Kalibrasyon aralığının dışına çıkan ölçümlerde ham sinyali ve hata durumunu saklar. Kullanıcı, sahaya özgü eşikleri ayarlardan tanımlayabilir.

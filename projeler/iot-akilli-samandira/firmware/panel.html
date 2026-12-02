@@ -1,49 +1,163 @@
 <!doctype html>
 <html lang="tr">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#103e4a"><title>Akıllı Şamandıra · Su izleme</title>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#094b91">
+<title>Akıllı Şamandıra · Su izleme</title>
+<script>
+(() => {
+  let mode = "system";
+  try {
+    const saved = localStorage.getItem("samandira-theme");
+    if (["system", "light", "dark"].includes(saved)) mode = saved;
+  } catch {}
+  window.systemTheme = matchMedia("(prefers-color-scheme: dark)");
+  window.applyTheme = choice => {
+    const dark = choice === "dark" || (choice === "system" && systemTheme.matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.documentElement.dataset.preference = choice;
+    document.querySelector('meta[name="theme-color"]').content = dark ? "#103357" : "#094b91";
+  };
+  applyTheme(mode);
+})();
+</script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#173b43;font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
-header{background:#103e4a;color:white;border-bottom:4px solid #62d0bf}.wrap{max-width:1080px;margin:auto;padding:28px 24px}
-header .wrap,.sectionhead,.identity,.cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,4vw,40px);letter-spacing:-.045em;font-weight:650}
-h2{font-size:22px;letter-spacing:-.025em}h3{font-size:17px;font-weight:600}
-header p{color:#c9e9e4;margin-top:3px}.badge{border:1px solid #8bbcb7;padding:5px 12px;border-radius:20px;font-size:13px}
-.identity{color:#476067;font-size:14px;margin-bottom:16px}.identity strong{color:#143e46}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card,.history{background:#fff;border:1px solid #d3e0dd;border-radius:12px}
-.card{padding:18px 18px 14px;min-width:0}.cardhead{border-top:3px solid var(--ink);padding-top:12px}
-.value{font-variant-numeric:tabular-nums;font-size:clamp(30px,4vw,43px);font-weight:600;letter-spacing:-.06em}
-.unit{font-size:16px;color:#50666b;margin-left:5px}.detail,.note{font-size:13px;color:#52696c}.detail{min-height:2.8em}
-canvas{display:block;width:100%;height:58px;margin-top:12px}.history{margin:20px 0 0;overflow:hidden}
-.sectionhead{padding:17px 20px;border-bottom:1px solid #deebe8}button{border:1px solid #35645e;background:#fff;color:#164b45;padding:8px 12px;border-radius:7px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#e5f3f0}button:disabled{opacity:.45;cursor:default}
-.scroller{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
-th,td{padding:9px 14px;border-bottom:1px solid #edf2f1}th{background:#f3f7f6;color:#476067;font-size:13px;font-weight:600}td{font-size:14px}td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}
-.foot{padding:12px 18px}#alert{background:#fff2d8;color:#694b14;border-radius:8px;margin:14px 0 0;padding:10px 14px}
-[hidden]{display:none!important}@media(max-width:690px){.wrap{padding:18px 14px}.grid{grid-template-columns:1fr}.card{display:grid;grid-template-columns:1.2fr 1fr;column-gap:14px}.cardhead,.detail{grid-column:1 / -1}.cardhead{padding-top:6px}.detail{min-height:0;grid-row:3}.value{font-size:32px}canvas{height:38px;margin-top:5px}.sectionhead{padding:12px}.identity{gap:2px 12px}}
+:root {
+  color-scheme:light;
+  --page:#f1f6fa; --card:#fff; --ink:#102f44; --sub:#50687a; --line:#cfdee7;
+  --tint:#f3f7fa; --selected:#154a70; --selected-text:#fff; --accent:#125c87;
+  --header:linear-gradient(112deg,#0a3b83 0%,#07598c 58%,#05778a 100%);
+  --ph:#0079a4; --ph-bg:#dff3fc; --temp:#ab4e36; --temp-bg:#ffebe2;
+  --turb:#027c73; --turb-bg:#def4ef; --warn:#75430a; --warn-bg:#fff0d7;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --page:#101a23; --card:#192733; --ink:#eff6fa; --sub:#b3c6d3; --line:#354a59;
+  --tint:#20303d; --selected:#a9ddf2; --selected-text:#0c3047; --accent:#a3dcf4;
+  --header:linear-gradient(112deg,#112f58 0%,#124c6b 62%,#135e70 100%);
+  --ph:#72d3f6; --ph-bg:#173b4e; --temp:#ffb092; --temp-bg:#48312e;
+  --turb:#6fdbcc; --turb-bg:#173e3e; --warn:#ffdb9c; --warn-bg:#423321;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 "Source Sans 3",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+.wrap{width:min(100%,1080px);margin:auto;padding:24px}
+header{background:var(--header);color:white}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:28px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.14;letter-spacing:-.044em}
+h2{font-size:clamp(18px,2.3vw,23px);letter-spacing:-.028em}
+.connection{display:flex;align-items:center;gap:8px;margin-top:7px;color:#e4f7ff;font-size:14px}
+.dot{width:9px;height:9px;flex:none;border-radius:50%;background:#d5dfeb}
+.dot[data-state=device]{background:#8eedbc}.dot[data-state=simulation]{background:#9de6fe}.dot[data-state=offline]{background:#ffd28f}
+.badge{font-size:13px;font-weight:600;color:#fff;border:1px solid #ffffff60;background:#042e5540;border-radius:100px;padding:5px 11px;white-space:nowrap}
+.toolbar,.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toolbar{margin-bottom:12px}
+.theme-picker{display:flex;align-items:center;background:var(--tint);border:1px solid var(--line);border-radius:9px;padding:2px}
+.theme-picker label{position:relative;cursor:pointer}
+.theme-picker input{position:absolute;opacity:0;width:1px;height:1px}
+.theme-picker span{display:grid;place-items:center;min-height:38px;padding:4px 11px;border-radius:6px;font-size:13px;color:var(--sub);font-weight:600}
+.theme-picker input:checked+span{background:var(--selected);color:var(--selected-text)}
+.theme-picker input:focus-visible+span,button:focus-visible,.scroller:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card,.history{background:var(--card);border:1px solid var(--line);border-radius:15px}
+.card{padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 13px}
+.card[data-sensor=ph]{--metric:var(--ph);--tile:var(--ph-bg)}
+.card[data-sensor=temp_c]{--metric:var(--temp);--tile:var(--temp-bg)}
+.card[data-sensor=turbidity_ntu]{--metric:var(--turb);--tile:var(--turb-bg)}
+.icon{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:var(--tile);color:var(--metric)}
+.icon i{position:relative;display:block;width:22px;height:22px}
+.drop:before{content:"";position:absolute;width:13px;height:13px;left:4px;top:4px;border:2px solid;border-radius:2px 65% 65% 65%;transform:rotate(45deg)}
+.therm:before{content:"";position:absolute;width:4px;height:12px;left:7px;top:1px;border:2px solid;border-radius:6px}
+.therm:after{content:"";position:absolute;width:8px;height:8px;left:5px;top:11px;border:2px solid;border-radius:50%;background:var(--tile)}
+.layers:before,.layers:after{content:"";position:absolute;left:1px;top:4px;width:20px;height:7px;border-bottom:3px solid;border-radius:0 0 60% 35%;transform:rotate(-8deg)}
+.layers:after{top:11px;left:3px;width:18px}
+h3{font-size:15px;color:var(--sub);font-weight:600}
+.reading{display:flex;align-items:baseline;gap:5px;line-height:1.16}
+.value{font-size:clamp(29px,3.7vw,40px);letter-spacing:-.055em;font-weight:670;font-variant-numeric:tabular-nums}
+.unit{font-size:14px;color:var(--sub)}
+.trend{grid-column:1/-1;min-width:0;color:var(--metric)}
+canvas{display:block;width:100%;height:44px}
+.detail{grid-column:1/-1;font-size:13px;color:var(--sub)}
+.card[data-warn=true] .detail{color:var(--warn);font-weight:600}
+#alert{margin-top:12px;background:var(--warn-bg);color:var(--warn);padding:10px 14px;border-radius:9px}
+.history{margin-top:20px;overflow:hidden}
+.sectionhead{padding:14px 18px;border-bottom:1px solid var(--line)}
+button{font:inherit;font-size:14px;font-weight:600;color:var(--accent);background:var(--card);border:1px solid var(--line);padding:9px 12px;border-radius:8px;cursor:pointer}
+button:hover{background:var(--tint)}button:disabled{opacity:.5;cursor:default}
+.scroller{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:9px 14px;border-bottom:1px solid var(--line)}th{background:var(--tint);color:var(--sub);font-size:13px}td{font-size:14px}
+td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}
+.foot{padding:12px 18px;font-size:13px;color:var(--sub)}
+[hidden]{display:none!important}
+@media(max-width:690px){
+  .wrap{padding:16px 14px}header .wrap{flex-wrap:wrap;gap:8px 12px;padding-block:19px}
+  header h1{font-size:27px}.connection{font-size:13px;margin-top:5px}.badge{font-size:12px}
+  .grid{grid-template-columns:1fr;gap:9px}
+  .card{padding:12px 14px;grid-template-columns:44px minmax(0,1fr) minmax(48px,22%);gap:3px 12px}
+  .icon{grid-row:1/3}.trend{grid-column:3;grid-row:1/3}
+  canvas{height:30px}.detail{grid-column:2/4}.value{font-size:29px}.unit{font-size:13px}
+  .history{margin-top:15px}.sectionhead{padding:10px 14px}.theme-picker span{min-height:40px}
+}
+@media(max-width:375px){.theme-picker span{padding-inline:8px}.card{gap:3px 9px}}
 </style>
-<header><div class="wrap"><div><h1>Akıllı Şamandıra</h1><p>Su kalitesi izleme paneli</p></div><span class="badge" id="source">Veri bekleniyor</span></div></header>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Akıllı Şamandıra</h1><p class="connection"><span class="dot" id="dot" aria-hidden="true"></span><span id="status" role="status">Bağlanıyor…</span></p></div>
+  <span class="badge" id="source">Veri bekleniyor</span>
+</div></header>
 <main class="wrap">
-<div class="identity"><strong id="device">Cihaz bekleniyor</strong><span id="status" role="status">Bağlanıyor…</span></div>
-<div class="grid" id="cards"></div>
+<div class="toolbar">
+  <h2 id="metrics-heading">Su ölçümleri</h2>
+  <div class="theme-picker" role="radiogroup" aria-label="Görünüm teması">
+    <label><input type="radio" name="theme" value="system" checked><span>Sistem</span></label>
+    <label><input type="radio" name="theme" value="light"><span>Açık</span></label>
+    <label><input type="radio" name="theme" value="dark"><span>Koyu</span></label>
+  </div>
+</div>
+<section class="grid" id="cards" aria-labelledby="metrics-heading"></section>
 <p id="alert" role="status" hidden></p>
 <section class="history"><div class="sectionhead"><h2>Ölçüm geçmişi</h2><button id="csv" disabled>CSV indir</button></div>
 <div class="scroller" tabindex="0" aria-label="Ölçüm tablosu"><table><thead><tr><th>Saat¹</th><th>Sıcaklık (°C)</th><th>pH</th><th>Bulanıklık (NTU)</th><th>Durum</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="note foot" id="history-note">¹ Saatler tarayıcı saatinden hesaplanır.</p></section></main>
+<p class="foot" id="history-note">¹ Saatler tarayıcı saatinden hesaplanır.</p></section></main>
 <script>
 "use strict";
 const fields=[
-  {key:"temp_c",label:"Su sıcaklığı",unit:"°C",ink:"#bc6430",state:"temp_state"},
-  {key:"ph",label:"pH",unit:"pH",ink:"#7754a2",state:"ph_state",raw:"ph_mv"},
-  {key:"turbidity_ntu",label:"Bulanıklık",unit:"NTU",ink:"#1e7e73",state:"turbidity_state",raw:"turbidity_mv"}
+  {key:"ph",label:"pH değeri",unit:"pH",icon:"drop",state:"ph_state",raw:"ph_mv"},
+  {key:"temp_c",label:"Su sıcaklığı",unit:"°C",icon:"therm",state:"temp_state"},
+  {key:"turbidity_ntu",label:"Bulanıklık",unit:"NTU",icon:"layers",state:"turbidity_state",raw:"turbidity_mv"}
 ];
 const states={ok:"Ölçüm alındı",read_error:"Prob okunamadı",uncalibrated:"Kalibrasyon gerekli",outside_calibration:"Kalibrasyon aralığı dışında",adc_range:"ADC ölçüm aralığı dışında"};
 const get=id=>document.getElementById(id);
 const fmt=n=>Number.isFinite(n)?n.toLocaleString("tr-TR",{maximumFractionDigits:2}):"—";
 let snapshot, anchor;
-for(const f of fields){
-  const card=document.createElement("article");card.className="card";card.style.setProperty("--ink",f.ink);
-  card.innerHTML='<div class="cardhead"><h3></h3></div><div><span class="value">—</span><span class="unit"></span></div><p class="detail"></p><canvas aria-hidden="true"></canvas>';
-  card.querySelector("h3").textContent=f.label;get("cards").appendChild(card);f.card=card;
+const themePicker = document.querySelector(".theme-picker");
+themePicker.querySelector('input[value="' + document.documentElement.dataset.preference + '"]').checked = true;
+themePicker.addEventListener("change", event => {
+  const choice = event.target.value;
+  applyTheme(choice);
+  try { localStorage.setItem("samandira-theme", choice); } catch {}
+  render();
+});
+systemTheme.addEventListener("change", () => {
+  if (document.documentElement.dataset.preference === "system") {
+    applyTheme("system");
+    render();
+  }
+});
+for (const field of fields) {
+  const card = document.createElement("article");
+  card.className = "card";
+  card.dataset.sensor = field.key;
+  card.innerHTML = '<span class="icon" aria-hidden="true"><i></i></span>' +
+    '<div><h3></h3><div class="reading"><span class="value">—</span><span class="unit"></span></div></div>' +
+    '<div class="trend"><canvas aria-hidden="true"></canvas></div><p class="detail">İlk ölçüm bekleniyor</p>';
+  card.querySelector("i").className = field.icon;
+  card.querySelector("h3").textContent = field.label;
+  get("cards").appendChild(card);
+  field.card = card;
 }
 function draw(canvas,values,color){
   const ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
@@ -61,16 +175,19 @@ function render(){
   if(!snapshot)return;
   const all=snapshot.readings,latest=all[all.length-1];
   get("source").textContent=snapshot.source==="simulation"?"Simülasyon · örnek veri":"Cihaz ölçümleri";
-  get("device").textContent=snapshot.device;get("csv").disabled=!all.length;
+  get("csv").disabled=!all.length;
   const table=get("rows");table.replaceChildren();
   for(const f of fields){
     const raw=latest&&f.raw&&latest[f.key]==null&&Number.isFinite(latest[f.raw]);
     const key=raw?f.raw:f.key,card=f.card;
     card.querySelector(".value").textContent=fmt(latest?.[key]);card.querySelector(".unit").textContent=raw?"mV":f.unit;
-    let message=latest?states[latest[f.state]]:"İlk ölçüm bekleniyor";
-    if(latest&&Number.isFinite(latest[f.raw]))message+=" · ADC "+fmt(latest[f.raw])+" mV";
-    card.querySelector(".detail").textContent=message;
-    draw(card.querySelector("canvas"),all.map(r=>r[key]),f.ink);
+    const warning = latest?.alerts?.includes(f.key);
+    card.dataset.warn = Boolean(latest && (warning || latest[f.state] !== "ok"));
+    const message = warning ? "Eşik aşıldı" : latest ? states[latest[f.state]] : "İlk ölçüm bekleniyor";
+    const signal = !raw && Number.isFinite(latest?.[f.raw]) ? " · ADC "+fmt(latest[f.raw])+" mV" : "";
+    card.querySelector(".detail").textContent = message + signal;
+    const trend = card.querySelector(".trend");
+    draw(trend.querySelector("canvas"), all.map(r=>r[key]), getComputedStyle(trend).color);
   }
   const alerts=(latest?.alerts||[]).map(k=>fields.find(f=>f.key===k)?.label||k);
   get("alert").hidden=!alerts.length;
@@ -97,10 +214,14 @@ async function refresh(){
   try{
     const res=await fetch("/api/readings",{cache:"no-store",signal:controller.signal});if(!res.ok)throw Error();
     const data=await res.json();snapshot=data;anchor=Date.now()-data.uptime_ms;render();
-    get("status").textContent="Son bağlantı · "+new Date().toLocaleTimeString("tr-TR");
-  }catch(e){get("status").textContent=snapshot?"Bağlantı kesildi · son alınan kayıtlar":"Cihaza bağlanılamadı";}
+    const last = data.readings[data.readings.length-1];
+    const sampleTime = last ? new Date(anchor + last.uptime_ms).toLocaleTimeString("tr-TR") : "bekleniyor";
+    get("status").textContent = data.device + " · Son ölçüm " + sampleTime;
+    get("dot").dataset.state = data.source;
+  }catch(e){get("dot").dataset.state="offline";get("status").textContent=snapshot?"Bağlantı kesildi · son alınan kayıtlar":"Cihaza bağlanılamadı";}
   finally{clearTimeout(timer);setTimeout(refresh,3000);}
 }
 window.addEventListener("resize",render);refresh();
 </script>
+</body>
 </html>
