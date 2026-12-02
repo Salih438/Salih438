@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#103e4a"><title>Akıllı Şamandıra · Su izleme</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#173b43;font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+header{background:#103e4a;color:white;border-bottom:4px solid #62d0bf}.wrap{max-width:1080px;margin:auto;padding:28px 24px}
+header .wrap,.sectionhead,.identity,.cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,4vw,40px);letter-spacing:-.045em;font-weight:650}
+h2{font-size:22px;letter-spacing:-.025em}h3{font-size:17px;font-weight:600}
+header p{color:#c9e9e4;margin-top:3px}.badge{border:1px solid #8bbcb7;padding:5px 12px;border-radius:20px;font-size:13px}
+.identity{color:#476067;font-size:14px;margin-bottom:16px}.identity strong{color:#143e46}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card,.history{background:#fff;border:1px solid #d3e0dd;border-radius:12px}
+.card{padding:18px 18px 14px;min-width:0}.cardhead{border-top:3px solid var(--ink);padding-top:12px}
+.value{font-variant-numeric:tabular-nums;font-size:clamp(30px,4vw,43px);font-weight:600;letter-spacing:-.06em}
+.unit{font-size:16px;color:#50666b;margin-left:5px}.detail,.note{font-size:13px;color:#52696c}.detail{min-height:2.8em}
+canvas{display:block;width:100%;height:58px;margin-top:12px}.history{margin:20px 0 0;overflow:hidden}
+.sectionhead{padding:17px 20px;border-bottom:1px solid #deebe8}button{border:1px solid #35645e;background:#fff;color:#164b45;padding:8px 12px;border-radius:7px;font:inherit;font-size:14px;cursor:pointer}button:hover{background:#e5f3f0}button:disabled{opacity:.45;cursor:default}
+.scroller{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:9px 14px;border-bottom:1px solid #edf2f1}th{background:#f3f7f6;color:#476067;font-size:13px;font-weight:600}td{font-size:14px}td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}
+.foot{padding:12px 18px}#alert{background:#fff2d8;color:#694b14;border-radius:8px;margin:14px 0 0;padding:10px 14px}
+[hidden]{display:none!important}@media(max-width:690px){.wrap{padding:18px 14px}.grid{grid-template-columns:1fr}.card{display:grid;grid-template-columns:1.2fr 1fr;column-gap:14px}.cardhead,.detail{grid-column:1 / -1}.cardhead{padding-top:6px}.detail{min-height:0;grid-row:3}.value{font-size:32px}canvas{height:38px;margin-top:5px}.sectionhead{padding:12px}.identity{gap:2px 12px}}
+</style>
+<header><div class="wrap"><div><h1>Akıllı Şamandıra</h1><p>Su kalitesi izleme paneli</p></div><span class="badge" id="source">Veri bekleniyor</span></div></header>
+<main class="wrap">
+<div class="identity"><strong id="device">Cihaz bekleniyor</strong><span id="status" role="status">Bağlanıyor…</span></div>
+<div class="grid" id="cards"></div>
+<p id="alert" role="status" hidden></p>
+<section class="history"><div class="sectionhead"><h2>Ölçüm geçmişi</h2><button id="csv" disabled>CSV indir</button></div>
+<div class="scroller" tabindex="0" aria-label="Ölçüm tablosu"><table><thead><tr><th>Saat¹</th><th>Sıcaklık (°C)</th><th>pH</th><th>Bulanıklık (NTU)</th><th>Durum</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note foot" id="history-note">¹ Saatler tarayıcı saatinden hesaplanır.</p></section></main>
+<script>
+"use strict";
+const fields=[
+  {key:"temp_c",label:"Su sıcaklığı",unit:"°C",ink:"#bc6430",state:"temp_state"},
+  {key:"ph",label:"pH",unit:"pH",ink:"#7754a2",state:"ph_state",raw:"ph_mv"},
+  {key:"turbidity_ntu",label:"Bulanıklık",unit:"NTU",ink:"#1e7e73",state:"turbidity_state",raw:"turbidity_mv"}
+];
+const states={ok:"Ölçüm alındı",read_error:"Prob okunamadı",uncalibrated:"Kalibrasyon gerekli",outside_calibration:"Kalibrasyon aralığı dışında",adc_range:"ADC ölçüm aralığı dışında"};
+const get=id=>document.getElementById(id);
+const fmt=n=>Number.isFinite(n)?n.toLocaleString("tr-TR",{maximumFractionDigits:2}):"—";
+let snapshot, anchor;
+for(const f of fields){
+  const card=document.createElement("article");card.className="card";card.style.setProperty("--ink",f.ink);
+  card.innerHTML='<div class="cardhead"><h3></h3></div><div><span class="value">—</span><span class="unit"></span></div><p class="detail"></p><canvas aria-hidden="true"></canvas>';
+  card.querySelector("h3").textContent=f.label;get("cards").appendChild(card);f.card=card;
+}
+function draw(canvas,values,color){
+  const ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
+  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+  const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);
+  const valid=values.filter(Number.isFinite);if(!valid.length)return;
+  const lo=Math.min(...valid),hi=Math.max(...valid);let previous=false;
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.beginPath();
+  values.forEach((v,i)=>{if(!Number.isFinite(v)){previous=false;return;}
+    const x=3+i*(w-6)/Math.max(1,values.length-1),y=hi===lo?h/2:h-4-(v-lo)*(h-8)/(hi-lo);
+    if(previous)ctx.lineTo(x,y);else{ctx.moveTo(x,y);ctx.fillRect(x-1,y-1,2,2);}previous=true;
+  });ctx.stroke();
+}
+function render(){
+  if(!snapshot)return;
+  const all=snapshot.readings,latest=all[all.length-1];
+  get("source").textContent=snapshot.source==="simulation"?"Simülasyon · örnek veri":"Cihaz ölçümleri";
+  get("device").textContent=snapshot.device;get("csv").disabled=!all.length;
+  const table=get("rows");table.replaceChildren();
+  for(const f of fields){
+    const raw=latest&&f.raw&&latest[f.key]==null&&Number.isFinite(latest[f.raw]);
+    const key=raw?f.raw:f.key,card=f.card;
+    card.querySelector(".value").textContent=fmt(latest?.[key]);card.querySelector(".unit").textContent=raw?"mV":f.unit;
+    let message=latest?states[latest[f.state]]:"İlk ölçüm bekleniyor";
+    if(latest&&Number.isFinite(latest[f.raw]))message+=" · ADC "+fmt(latest[f.raw])+" mV";
+    card.querySelector(".detail").textContent=message;
+    draw(card.querySelector("canvas"),all.map(r=>r[key]),f.ink);
+  }
+  const alerts=(latest?.alerts||[]).map(k=>fields.find(f=>f.key===k)?.label||k);
+  get("alert").hidden=!alerts.length;
+  get("alert").textContent=alerts.length?"Tanımlı izleme eşiği aşıldı · "+alerts.join(", "):"";
+  for(const r of all.slice(-8).reverse()){
+    const tr=table.insertRow();
+    const issues=fields.filter(f=>r[f.state]!=="ok").map(f=>f.label+" · "+states[r[f.state]]);
+    const summary=r.alerts.length?"Eşik aşımı · "+r.alerts.map(k=>fields.find(f=>f.key===k).label).join(", "):"";
+    [new Date(anchor+r.uptime_ms).toLocaleTimeString("tr-TR"),fmt(r.temp_c),fmt(r.ph),
+     fmt(r.turbidity_ntu),[...issues,summary].filter(Boolean).join(" / ")||"Ölçüm alındı"].forEach(v=>tr.insertCell().textContent=v);
+  }
+  get("history-note").textContent="¹ Saatler tarayıcı saatinden hesaplanır. Tabloda son "+Math.min(8,all.length)+" ölçüm, CSV dosyasında bellekteki "+all.length+" ölçüm yer alır.";
+}
+get("csv").addEventListener("click",()=>{
+  if(!snapshot)return;
+  const keys=["seq","uptime_ms","temp_c","ph_mv","ph","turbidity_mv","turbidity_ntu","temp_state","ph_state","turbidity_state","alerts"];
+  const escape=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const lines=[["source","device","session","estimated_utc",...keys],...snapshot.readings.map(r=>[snapshot.source,snapshot.device,snapshot.session,new Date(anchor+r.uptime_ms).toISOString(),...keys.map(k=>k==="alerts"?r.alerts.join("|"):r[k])])];
+  const link=document.createElement("a"),url=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(l=>l.map(escape).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  link.href=url;link.download=snapshot.device+"-"+snapshot.session+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+});
+async function refresh(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+  try{
+    const res=await fetch("/api/readings",{cache:"no-store",signal:controller.signal});if(!res.ok)throw Error();
+    const data=await res.json();snapshot=data;anchor=Date.now()-data.uptime_ms;render();
+    get("status").textContent="Son bağlantı · "+new Date().toLocaleTimeString("tr-TR");
+  }catch(e){get("status").textContent=snapshot?"Bağlantı kesildi · son alınan kayıtlar":"Cihaza bağlanılamadı";}
+  finally{clearTimeout(timer);setTimeout(refresh,3000);}
+}
+window.addEventListener("resize",render);refresh();
+</script>
+</html>

@@ -45,6 +45,6 @@ Telefonla çekilmiş eğik ve gölgeli belgeleri OpenCV ile düzelten bir tarama
 
 **IBM ve Kodluyoruz** · CyberStart 2.0 ve AI4Future programlarının ileri seviye eğitimlerini tamamladım.
 
-**Topluluk deneyimi** · TUA Astro Hackathon’da organizasyon ve destek ekibinde görev aldım (2026). Büyük Karadeniz Forumu’na üniversite temsilcisi olarak katıldım (2025).
+**Topluluk deneyimi** · TUA Astro Hackathon’da organizasyon ve destek ekibinde görev aldım (2026). 2025’te Büyük Karadeniz Forumu’nda üniversitemi temsilen [IoT Tabanlı Akıllı Şamandıra projesini](https://github.com/Salih438/Salih438/tree/main/projeler/iot-akilli-samandira) üç gün boyunca sundum.
 
 **Yabancı diller** · İngilizce B1 · Almanca A2
