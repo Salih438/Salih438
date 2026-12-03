@@ -1,6 +1,6 @@
 # Deneyap Kart kurulumu ve ölçüm doğrulaması
 
-Bu sürüm, malzeme listesindeki Deneyap Kart ve DS18B20 temel alınarak hazırlanmıştır. Aşağıdaki bağlantılar orijinal **Deneyap Kart / ESP32-WROVER-E (DYDK)** için seçilen örnek pinlerdir. Sunulan prototipin kesin pin bağlantıları belgelerde belirtilmiyor. Kartın modelini ve her modülün çıkış gerilimini bağlantıdan önce kontrol edin. [Deneyap Kart pin tablosu](https://cdn.deneyapkart.org/media/upload/userFormUpload/A2et38khYxQROA6CulWRdga8fpguCqCn.pdf)
+Bu sürüm için malzeme listesindeki Deneyap Kart ve DS18B20 temel alınmıştır. Tek bir DS18B20 probu beklenir. Hatta hiç prob yoksa veya birden fazla DS18B20 bulunursa sıcaklık kanalı okuma hatası bildirir. Aşağıdaki bağlantılar orijinal **Deneyap Kart / ESP32-WROVER-E (DYDK)** için seçilen örnek pinlerdir. Sunulan prototipin kesin pin bağlantıları belgelerde belirtilmiyor. Kartın modelini ve her modülün çıkış gerilimini bağlantıdan önce kontrol edin. [Deneyap Kart pin tablosu](https://cdn.deneyapkart.org/media/upload/userFormUpload/A2et38khYxQROA6CulWRdga8fpguCqCn.pdf)
 
 | Bağlantı | Kart etiketi | GPIO | Açıklama |
 |---|---|---:|---|
@@ -19,14 +19,16 @@ Bu sürüm, malzeme listesindeki Deneyap Kart ve DS18B20 temel alınarak hazırl
 
 ```bash
 mpremote connect list
-mpremote connect COM5 fs cp firmware/settings.py firmware/sensors.py firmware/measurements.py firmware/service.py firmware/panel.html firmware/wifi.py firmware/main.py :
+mpremote connect COM5 fs cp firmware/settings.py firmware/sensors.py firmware/measurements.py firmware/service.py firmware/panel.html firmware/wifi.py firmware/main.py :/.
 mpremote connect COM5 reset
 mpremote connect COM5 repl
 ```
 
-5. Kart ve telefon/bilgisayar aynı yerel ağdayken seri ekrandaki panel adresini tarayıcıda açın. Ağ bağlandığında IP yazdırılır. Satırı kaçırırsanız seri ekran açıkken kartın reset düğmesine basın. Kart sıcaklığı ve analog kanalları varsayılan olarak 10 saniyede bir okur. Erişim noktası istemcileri birbirinden yalıtıyorsa cihazlar birbirine ulaşamaz.
+5. Önce kartın USB seri çıktısını izleyin. Ağ erişimi beklenirken kart RAM’e örnek toplar. Kart ve telefon/bilgisayar aynı yerel ağdayken seri ekrandaki panel adresini tarayıcıda açın. Ağ bağlandığında IP yazdırılır. Satırı kaçırırsanız seri ekran açıkken kartın reset düğmesine basın. Kart sıcaklığı ve analog kanalları varsayılan olarak 10 saniyede bir okur. Erişim noktası istemcileri birbirinden yalıtıyorsa cihazlar birbirine ulaşamaz.
 
 Panel yerel ağ için salt okunur HTTP sunar. Kartta oturum açma, TLS veya bulut hizmeti bulunmaz. Wi-Fi kesildiğinde ölçüm döngüsü RAM’e yazmayı sürdürür. Kartın gücü açık kaldığı ve kayıtlar bellekte durduğu sürece bilgisayardaki arşivleyici bağlantı döndüğünde bu kayıtları alabilir.
+
+Varsayılan ayarlar `PERIOD_S = 10` ve `CAPACITY = 60` değerleridir. Örnekleme aralığı en az bir saniyelik sonlu bir sayı, kapasite pozitif bir tam sayı olmalıdır. Kapasiteyi artırmak kartın RAM tüketimini de artırır. Wi-Fi tekrar bağlanıp kart farklı IP alırsa yeni panel adresi seri ekrana yazılır. Tarayıcıyı ve gerekiyorsa arşivleyiciyi yeni adrese yönlendirin.
 
 ## Kalibrasyon
 

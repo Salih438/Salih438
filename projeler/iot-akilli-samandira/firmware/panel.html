@@ -120,7 +120,7 @@ td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}
 <section class="grid" id="cards" aria-labelledby="metrics-heading"></section>
 <p id="alert" role="status" hidden></p>
 <section class="history"><div class="sectionhead"><h2>Ölçüm geçmişi</h2><button id="csv" disabled>CSV indir</button></div>
-<div class="scroller" tabindex="0" aria-label="Ölçüm tablosu"><table><thead><tr><th>Saat¹</th><th>Sıcaklık (°C)</th><th>pH</th><th>Bulanıklık (NTU)</th><th>Durum</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="scroller" tabindex="0" aria-label="Ölçüm tablosu"><table><thead><tr><th>Saat¹</th><th>Sıcaklık (°C)</th><th>pH</th><th id="turb-heading">Bulanıklık (NTU)</th><th>Durum</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="foot" id="history-note">¹ Saatler tarayıcı saatinden hesaplanır.</p></section></main>
 <script>
 "use strict";
@@ -133,6 +133,25 @@ const states={ok:"Ölçüm alındı",read_error:"Prob okunamadı",uncalibrated:"
 const get=id=>document.getElementById(id);
 const fmt=n=>Number.isFinite(n)?n.toLocaleString("tr-TR",{maximumFractionDigits:2}):"—";
 let snapshot, anchor;
+class InvalidSnapshot extends Error {}
+function validSnapshot(data) {
+  if (!data || !["device", "simulation"].includes(data.source) ||
+      typeof data.device !== "string" || typeof data.session !== "string" ||
+      !Number.isSafeInteger(data.uptime_ms) || data.uptime_ms < 0 || !Array.isArray(data.readings)) return false;
+  return data.readings.every(row => row && Number.isSafeInteger(row.seq) && row.seq > 0 &&
+    Number.isSafeInteger(row.uptime_ms) && row.uptime_ms >= 0 && row.uptime_ms <= data.uptime_ms &&
+    Array.isArray(row.alerts) && row.alerts.every(k => typeof k === "string") &&
+    fields.every(f => typeof row[f.state] === "string" &&
+      (row[f.key] === null || Number.isFinite(row[f.key])) &&
+      (!f.raw || row[f.raw] === null || Number.isFinite(row[f.raw]))));
+}
+function historyValue(value, raw, unit = "") {
+  if (Number.isFinite(value)) return fmt(value) + unit;
+  return Number.isFinite(raw) ? fmt(raw) + " mV" : "—";
+}
+function alertLabel(key) {
+  return fields.find(f => f.key === key)?.label || key;
+}
 const themePicker = document.querySelector(".theme-picker");
 themePicker.querySelector('input[value="' + document.documentElement.dataset.preference + '"]').checked = true;
 themePicker.addEventListener("change", event => {
@@ -183,28 +202,35 @@ function render(){
     card.querySelector(".value").textContent=fmt(latest?.[key]);card.querySelector(".unit").textContent=raw?"mV":f.unit;
     const warning = latest?.alerts?.includes(f.key);
     card.dataset.warn = Boolean(latest && (warning || latest[f.state] !== "ok"));
-    const message = warning ? "Eşik aşıldı" : latest ? states[latest[f.state]] : "İlk ölçüm bekleniyor";
+    const message = warning ? "Eşik aşıldı" : latest ? (states[latest[f.state]] || "Bilinmeyen durum") : "İlk ölçüm bekleniyor";
     const signal = !raw && Number.isFinite(latest?.[f.raw]) ? " · ADC "+fmt(latest[f.raw])+" mV" : "";
     card.querySelector(".detail").textContent = message + signal;
     const trend = card.querySelector(".trend");
     draw(trend.querySelector("canvas"), all.map(r=>r[key]), getComputedStyle(trend).color);
   }
-  const alerts=(latest?.alerts||[]).map(k=>fields.find(f=>f.key===k)?.label||k);
+  const alerts=(latest?.alerts||[]).map(alertLabel);
   get("alert").hidden=!alerts.length;
   get("alert").textContent=alerts.length?"Tanımlı izleme eşiği aşıldı · "+alerts.join(", "):"";
-  for(const r of all.slice(-8).reverse()){
+  const recent = all.slice(-8).reverse();
+  const mixedUnits = recent.some(r => r.turbidity_ntu === null && Number.isFinite(r.turbidity_mv));
+  get("turb-heading").textContent = mixedUnits ? "Bulanıklık" : "Bulanıklık (NTU)";
+  for(const r of recent){
     const tr=table.insertRow();
-    const issues=fields.filter(f=>r[f.state]!=="ok").map(f=>f.label+" · "+states[r[f.state]]);
-    const summary=r.alerts.length?"Eşik aşımı · "+r.alerts.map(k=>fields.find(f=>f.key===k).label).join(", "):"";
-    [new Date(anchor+r.uptime_ms).toLocaleTimeString("tr-TR"),fmt(r.temp_c),fmt(r.ph),
-     fmt(r.turbidity_ntu),[...issues,summary].filter(Boolean).join(" / ")||"Ölçüm alındı"].forEach(v=>tr.insertCell().textContent=v);
+    const issues=fields.filter(f=>r[f.state]!=="ok").map(f=>f.label+" · "+(states[r[f.state]] || "Bilinmeyen durum"));
+    const summary=r.alerts.length?"Eşik aşımı · "+r.alerts.map(alertLabel).join(", "):"";
+    [new Date(anchor+r.uptime_ms).toLocaleTimeString("tr-TR"),fmt(r.temp_c),historyValue(r.ph,r.ph_mv),
+     historyValue(r.turbidity_ntu,r.turbidity_mv,mixedUnits?" NTU":""),[...issues,summary].filter(Boolean).join(" / ")||"Ölçüm alındı"].forEach(v=>tr.insertCell().textContent=v);
   }
   get("history-note").textContent="¹ Saatler tarayıcı saatinden hesaplanır. Tabloda son "+Math.min(8,all.length)+" ölçüm, CSV dosyasında bellekteki "+all.length+" ölçüm yer alır.";
 }
 get("csv").addEventListener("click",()=>{
   if(!snapshot)return;
   const keys=["seq","uptime_ms","temp_c","ph_mv","ph","turbidity_mv","turbidity_ntu","temp_state","ph_state","turbidity_state","alerts"];
-  const escape=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const escape = value => {
+    let text = String(value ?? "");
+    if (typeof value === "string" && /^[\s]*[=+@-]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  };
   const lines=[["source","device","session","estimated_utc",...keys],...snapshot.readings.map(r=>[snapshot.source,snapshot.device,snapshot.session,new Date(anchor+r.uptime_ms).toISOString(),...keys.map(k=>k==="alerts"?r.alerts.join("|"):r[k])])];
   const link=document.createElement("a"),url=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(l=>l.map(escape).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
   link.href=url;link.download=snapshot.device+"-"+snapshot.session+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
@@ -213,12 +239,24 @@ async function refresh(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
   try{
     const res=await fetch("/api/readings",{cache:"no-store",signal:controller.signal});if(!res.ok)throw Error();
-    const data=await res.json();snapshot=data;anchor=Date.now()-data.uptime_ms;render();
+    const data = await res.json();
+    if (!validSnapshot(data)) throw new InvalidSnapshot();
+    snapshot = data;
+    anchor = Date.now() - data.uptime_ms;
+    render();
     const last = data.readings[data.readings.length-1];
     const sampleTime = last ? new Date(anchor + last.uptime_ms).toLocaleTimeString("tr-TR") : "bekleniyor";
-    get("status").textContent = data.device + " · Son ölçüm " + sampleTime;
-    get("dot").dataset.state = data.source;
-  }catch(e){get("dot").dataset.state="offline";get("status").textContent=snapshot?"Bağlantı kesildi · son alınan kayıtlar":"Cihaza bağlanılamadı";}
+    const delayed = last && Number.isFinite(data.sample_period_s) && data.sample_period_s > 0 &&
+      data.uptime_ms - last.uptime_ms > 2 * data.sample_period_s * 1000;
+    get("status").textContent = data.device + " · Son ölçüm " + sampleTime +
+      (delayed ? " · Yeni ölçüm gecikti" : "");
+    get("dot").dataset.state = delayed ? "offline" : data.source;
+  } catch (error) {
+    get("dot").dataset.state = "offline";
+    const invalid = error instanceof InvalidSnapshot || error instanceof SyntaxError;
+    const message = invalid ? "Geçersiz veri yanıtı" : snapshot ? "Bağlantı kesildi" : "Cihaza bağlanılamadı";
+    get("status").textContent = message + (snapshot ? " · son alınan kayıtlar" : "");
+  }
   finally{clearTimeout(timer);setTimeout(refresh,3000);}
 }
 window.addEventListener("resize",render);refresh();

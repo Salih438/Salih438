@@ -1,7 +1,9 @@
 """Archive the buoy's recent samples to SQLite from a computer on the same LAN."""
 import argparse
 from datetime import datetime, timezone
+from http.client import HTTPException
 import json
+import math
 import sqlite3
 import time
 from urllib.error import URLError
@@ -15,19 +17,65 @@ TABLE = """CREATE TABLE IF NOT EXISTS readings (
 )"""
 
 
+FIELDS = ("temp_c", "ph", "turbidity_ntu", "ph_mv", "turbidity_mv")
+STATES = ("temp_state", "ph_state", "turbidity_state")
+
+
+def validate_snapshot(data):
+    if not isinstance(data, dict):
+        raise ValueError("Geçersiz veri paketi")
+    identifiers = (data.get("source"), data.get("device"), data.get("session"))
+    if not all(isinstance(key, str) and key.strip() for key in identifiers):
+        raise ValueError("Cihaz veya oturum bilgisi eksik")
+    uptime = data.get("uptime_ms")
+    if type(uptime) is not int or uptime < 0 or not isinstance(data.get("readings"), list):
+        raise ValueError("Geçersiz ölçüm listesi veya cihaz süresi")
+    last_seq, last_time = None, 0
+    for row in data["readings"]:
+        if not isinstance(row, dict):
+            raise ValueError("Geçersiz ölçüm satırı")
+        seq, timestamp = row.get("seq"), row.get("uptime_ms")
+        if type(seq) is not int or seq < 1 or (last_seq is not None and seq != last_seq + 1):
+            raise ValueError("Ölçüm sıra numaraları tutarsız")
+        if type(timestamp) is not int or not last_time <= timestamp <= uptime:
+            raise ValueError("Ölçüm zamanı cihaz süresiyle tutarsız")
+        for field in FIELDS:
+            if field not in row:
+                raise ValueError("Eksik sensör değeri: " + field)
+            value = row[field]
+            if value is not None and (type(value) not in (int, float) or not math.isfinite(value)):
+                raise ValueError("Geçersiz sensör değeri: " + field)
+        if not all(isinstance(row.get(k), str) and row[k] for k in STATES):
+            raise ValueError("Sensör durum kodu eksik")
+        if not isinstance(row.get("alerts"), list) or not all(isinstance(k, str) for k in row["alerts"]):
+            raise ValueError("Geçersiz uyarı listesi")
+        last_seq, last_time = seq, timestamp
+
+
 def save(connection, data, received_s):
+    validate_snapshot(data)
+    rows = data["readings"]
+    if not rows:
+        return None
+    identity = (data["source"], data["device"], data["session"])
     anchor = received_s - data["uptime_ms"] / 1000
     with connection:
-        for row in data["readings"]:
+        previous, = connection.execute(
+            "SELECT MAX(seq) FROM readings WHERE source=? AND device=? AND session=?", identity
+        ).fetchone()
+        for row in rows:
             estimated = datetime.fromtimestamp(anchor + row["uptime_ms"] / 1000, timezone.utc)
             connection.execute(
-                "INSERT INTO readings VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
-                "ON CONFLICT(source,device,session,seq) DO NOTHING",
-                (data["source"], data["device"], data["session"], row["seq"], estimated.isoformat(),
-                 row["uptime_ms"], row["temp_c"], row["ph"], row["turbidity_ntu"],
-                 row["ph_mv"], row["turbidity_mv"], row["temp_state"], row["ph_state"],
-                 row["turbidity_state"], json.dumps(row["alerts"])),
+                "INSERT INTO readings (source,device,session,seq,estimated_utc,uptime_ms,"
+                "temp_c,ph,turbidity_ntu,ph_mv,turbidity_mv,temp_state,ph_state,turbidity_state,alerts) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(source,device,session,seq) DO NOTHING",
+                (*identity, row["seq"], estimated.isoformat(), row["uptime_ms"],
+                 *(row[k] for k in FIELDS), *(row[k] for k in STATES), json.dumps(row["alerts"])),
             )
+    expected = (previous or 0) + 1
+    if rows[0]["seq"] > expected:
+        return expected, rows[0]["seq"] - 1
+    return None
 
 
 def main():
@@ -43,8 +91,11 @@ def main():
             try:
                 with urlopen(args.url.rstrip("/") + "/api/readings", timeout=5) as response:
                     data = json.load(response)
-                save(connection, data, time.time())
-            except (URLError, OSError, ValueError, KeyError) as exc:
+                gap = save(connection, data, time.time())
+                if gap:
+                    print("%s / %s: arşivde eksik sıra numaraları %d–%d" %
+                          (data["device"], data["session"], *gap), flush=True)
+            except (URLError, HTTPException, OSError, ValueError, OverflowError) as exc:
                 if args.once:
                     raise SystemExit(str(exc))
                 print("Veri alınamadı:", exc, flush=True)

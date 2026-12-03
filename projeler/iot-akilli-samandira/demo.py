@@ -42,9 +42,12 @@ class DemoSensors:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1", help="Dinlenecek adres (varsayılan: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--scenario", choices=["event", "uncalibrated", "probe-offline"], default="event")
     args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("--port 1 ile 65535 arasında olmalı")
     sensors = DemoSensors(args.scenario)
     ph, turb = ((), ()) if args.scenario == "uncalibrated" else (PH, TURBIDITY)
     monitor = Monitor("DEMO-01", "simulation", secrets.token_hex(8), 60, ph, turb,
@@ -54,10 +57,11 @@ def main():
     start = time.monotonic() - HISTORY * PERIOD_S
     def clock_ms():
         return round((time.monotonic() - start) * 1000)
-    print("Simülasyon paneli: http://127.0.0.1:%d" % args.port, flush=True)
     try:
         asyncio.run(run(monitor, sensors, clock_ms, str(FIRMWARE / "panel.html"),
-                        "127.0.0.1", args.port, PERIOD_S))
+                        args.host, args.port, PERIOD_S))
+    except OSError as exc:
+        parser.exit(1, "Panel açılamadı: %s\n" % exc)
     except KeyboardInterrupt:
         pass
 
