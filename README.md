@@ -1,50 +1,46 @@
-<h1 align="center">Salih Balta</h1>
+# Salih Balta
 
-<p align="center"><strong>Java Backend · Güvenli Web Uygulamaları</strong><br>
-Gümüşhane Üniversitesi · Yazılım Mühendisliği, 3. sınıf · İstanbul</p>
+**Software Engineering Student | Backend Development & Application Security**  
+Gümüşhane University, Türkiye
 
-<p align="center">
-  <a href="https://teknoshop-salih14.vercel.app/"><strong>Teknoshop demosunu aç ↗</strong></a> &nbsp;·&nbsp;
-  <a href="https://www.linkedin.com/in/salihbalta/">LinkedIn</a> &nbsp;·&nbsp;
-  <a href="https://www.youthall.com/tr/me/salihbalta/">Youthall</a> &nbsp;·&nbsp;
-  <a href="mailto:salihbalta2018@gmail.com">E-posta</a>
-</p>
+I like working on the rules that determine who can read an order, what happens to stock when a customer cancels, and how a database handles an interrupted sale. I build web applications with TypeScript and PostgreSQL and desktop applications with Java. I’m looking for a backend development or application security internship.
 
-Java ile iş kurallarını modellemeyi ve web uygulamalarında erişim kontrolleri geliştirmeyi seviyorum. **Backend geliştirme ve uygulama güvenliği alanlarında staj arıyorum.** Solentiva’da bir e-ticaret uygulamasını uçtan uca geliştirdim. Auspify Technologies’teki makine öğrenmesi stajımda ise 8.790 katalog kaydında dört sınıflandırıcıyı karşılaştırdım.
+[LinkedIn](https://www.linkedin.com/in/salihbalta/) · [Youthall](https://www.youthall.com/tr/me/salihbalta/) · [Email](mailto:salihbalta2018@gmail.com)
 
-## Teknoshop
+## Internship work
 
-**E-ticaret platformu** · Solentiva, Trabzon Teknokent · Temmuz–Ağustos 2026
+### Teknoshop — E-commerce application
+*Software Engineering Intern, Solentiva · July–August 2026*
 
-<a href="https://teknoshop-salih14.vercel.app/"><img src="https://github.com/user-attachments/assets/71c31dd8-d55d-4530-a978-e9849b792986" alt="Solentiva stajımda geliştirdiğim Teknoshop mağazasının ana sayfası" width="760"></a>
+I built the storefront, shopping cart, order tracking and admin dashboard using Next.js, TypeScript, Prisma and PostgreSQL. I used Clerk to distinguish customer and admin roles, validated inputs with Zod and added server-side ownership checks so customers could access only their own orders.
 
-Ürün kataloğunu, sepeti, sipariş takibini ve yönetim panelini geliştirdim. Projenin en çok üzerinde durduğum kısmı sipariş erişimiydi. Clerk ile müşteri ve yönetici rollerini ayırdım. API’de müşterinin yalnızca kendisine ait siparişlere erişebilmesi için sahiplik kontrolleri üzerinde çalıştım. Staj sonrasında projeye testler ekledim ve bulduğum hataları düzelttim.
+<a href="https://github.com/Salih438/Teknoshop"><img src="https://github.com/user-attachments/assets/71c31dd8-d55d-4530-a978-e9849b792986" alt="Teknoshop storefront built during my Solentiva internship" width="720"></a>
 
-`Next.js` · `TypeScript` · `PostgreSQL` · `Prisma` · `Clerk`  
-[Kaynak kodunu incele →](https://github.com/Salih438/Teknoshop) · [Canlı mağazayı gez ↗](https://teknoshop-salih14.vercel.app/)
+[Source code and screenshots](https://github.com/Salih438/Teknoshop) · [Storefront demo](https://teknoshop-salih14.vercel.app/)
 
-## SmartDoc Analyzer
+### Movie or TV show? — Evaluating catalog metadata
+*Machine Learning Intern, Auspify Technologies · October–November 2026*
 
-Telefonla çekilmiş eğik ve gölgeli belgeleri OpenCV ile düzelten bir tarama uygulaması geliştirdim. Örnek belgeyi açarak algılanan köşeleri değiştirebilir, önceki ve sonraki görüntüyü karşılaştırabilir, birden fazla sayfayı A4 PDF olarak indirebilirsin.
+I compared four classifiers on 8,790 Netflix catalog entries. Duration gave away the answer through its units (minutes or seasons), so I excluded it and kept matching titles in the same data split. Logistic regression scored 0.946 macro F1 on 1,759 held-out entries. Removing one feature, whether a director was listed, lowered that score to 0.711.
 
-[Örnek belgeyle dene](https://smartdoc-analyzer.streamlit.app/) · [Kaynak kodu ve teknik notlar](https://github.com/Salih438/SmartDoc-Analyzer)
+[Model comparison and notebook](https://github.com/Salih438/Netflix-Content-Type-Prediction-Task2) · [Internship capstone](https://github.com/Salih438/Netflix-Content-Success-Analytics-Task6)
 
-## Seçili çalışmalar
+## Selected projects
 
-| Proje | Projede çözdüğüm problem |
+| Project | What I built |
 | --- | --- |
-| **[Araç Kiralama ve Filo Yönetimi](https://github.com/Salih438/RentACar-Management-System)** <br> Java · Swing · JDBC · SQLite | Kiralama, iade ve ücret hesaplarını aynı uygulamada topladım. Dört kullanıcı rolünün erişebildiği işlemleri ayırdım ve geciken araçların takip ekranında görünmesini sağladım. |
-| **[POS-Market](https://github.com/Salih438/POS-Market)** <br> Java · Swing · SQLite | Kasada hem tartılan hem de adetle satılan ürünleri destekledim. Satış kayıtlarını veritabanı işlemleriyle korudum ve stok yönetimini ayrı bir ekrana taşıdım. |
-| **[Netflix İçerik Türü Tahmini](https://github.com/Salih438/Netflix-Content-Type-Prediction-Task2)** <br> Python · scikit-learn | 8.790 kayıtta film ve dizileri ayırmak için dört modeli karşılaştırdım. Sürenin dakika veya sezon olarak yazılması cevabı ele verdiği için süre bilgisini eğitimden çıkardım. |
-| **[Tech İstanbul · Sohbet asistanları](https://github.com/Salih438/tech-istanbul-n8n-portfolio)** <br> n8n · Telegram · RAG | Dört uygulamada stok hareketlerini kaydetme, kaynak göstererek yanıt üretme ve personel ile müşteriye farklı araçlar sunma akışları geliştirdim. |
-| **[Yağmurlu Gece Sokağı](https://github.com/Salih438/Rainy-Night-in-3D)** <br> Three.js · WebGL · Web Audio API | Tarayıcıda klavye ve fareyle gezilebilen bir gece sokağı tasarladım. Yağmur ve şimşek efektlerini sahneye ekledim, ortam seslerini kodla ürettim. |
+| [Vehicle Rental & Fleet Management](https://github.com/Salih438/RentACar-Management-System) | A Java desktop application for rentals, returns and fees. I separated permissions across four roles and added a check that prevents duplicate monthly expense payments. |
+| [SmartDoc Analyzer](https://github.com/Salih438/SmartDoc-Analyzer) · [Demo](https://smartdoc-analyzer.streamlit.app/) | An OpenCV document scanner that straightens phone photos, reduces shadows and assembles multi-page PDFs. Users can adjust the detected corners and export ruled tables to Excel after checking the OCR results. |
+| [IoT Smart Buoy](https://github.com/Salih438/Salih438/tree/main/projeler/iot-akilli-samandira) | I presented our team’s water-monitoring design at the 2025 Grand Black Sea Forum. I later built a dashboard that demonstrates temperature, pH and turbidity readings using simulated data. |
+| [SB Giyim](https://github.com/Salih438/SB_Giyim_Projesi) | A clothing storefront and admin panel built with Next.js and Supabase. The project includes a simulated checkout and local tests for the order flow. |
+| [POS-Market](https://github.com/Salih438/POS-Market) | A Java and SQLite checkout application for items sold by weight or by unit. Database transactions keep an interrupted checkout from leaving a partial sale on record. |
+| [Tech İstanbul Chat Assistants](https://github.com/Salih438/tech-istanbul-n8n-portfolio) | Four n8n projects, including a Telegram inventory bot, an assistant that cites its sources, and separate staff and customer bots with different access to account information. |
+| [Rainy Night in 3D](https://github.com/Salih438/Rainy-Night-in-3D) | A Three.js street scene with keyboard navigation, rain, lightning and procedurally generated audio. |
 
-## Eğitim ve topluluk
+## Training and community
 
-**Siber Vatan** · 200 saatlik ileri düzey eğitimde web güvenliği, zafiyet analizi, tersine mühendislik ve zararlı yazılım analizi üzerine uygulamalı çalıştım.
+- Completed the 200-hour advanced Siber Vatan program covering web security, vulnerability analysis, reverse engineering and malware analysis.
+- Completed the advanced CyberStart 2.0 and AI4Future programs from IBM and Kodluyoruz.
+- Helped organize the 2026 TUA Astro Hackathon. I’m also a member of the HSD Gümüşhane and TEKNOFEST student communities.
 
-**IBM ve Kodluyoruz** · CyberStart 2.0 ve AI4Future programlarının ileri seviye eğitimlerini tamamladım.
-
-**Topluluk deneyimi** · TUA Astro Hackathon’da organizasyon ve destek ekibinde görev aldım (2026). 2025’te Büyük Karadeniz Forumu’nda üniversitemi temsilen [IoT Tabanlı Akıllı Şamandıra projesini](https://github.com/Salih438/Salih438/tree/main/projeler/iot-akilli-samandira) üç gün boyunca sundum.
-
-**Yabancı diller** · İngilizce B1 · Almanca A2
+**Languages:** Turkish (native), English (B1), German (A2).
